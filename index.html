@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VirtualPay — Wirtualny Portfel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:#f4f7fb;color:#172033}
+button,input,select{font:inherit}button{cursor:pointer;border:0}
+.nav{height:70px;background:#111827;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+.logo{font-size:22px;font-weight:800}.logo span{color:#60a5fa}
+.container{max-width:1100px;margin:28px auto;padding:0 18px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.card{background:#fff;border:1px solid #e5eaf2;border-radius:18px;padding:22px;box-shadow:0 8px 25px rgba(20,35,60,.05)}
+.hero{grid-column:span 8;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff}
+.side{grid-column:span 4}.full{grid-column:1/-1}.half{grid-column:span 6}
+.label{font-size:13px;opacity:.8}.balance{font-size:48px;font-weight:800;margin:12px 0 4px}.muted{color:#667085}
+.btn{padding:11px 16px;border-radius:10px;background:#2563eb;color:#fff;font-weight:700}.btn.secondary{background:#e9eef7;color:#172033}.btn.danger{background:#dc2626}.btn.success{background:#16a34a}
+input,select{width:100%;padding:12px;border:1px solid #d8dee9;border-radius:10px;background:#fff;outline:none}
+input:focus,select:focus{border-color:#2563eb}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:13px 8px;border-bottom:1px solid #edf0f5}th{font-size:12px;color:#667085}
+.badge{display:inline-block;padding:5px 9px;border-radius:999px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}
+.hidden{display:none!important}.tabs{display:flex;gap:8px;margin-bottom:18px}.tab{padding:10px 14px;border-radius:9px;background:#e9eef7}.tab.active{background:#2563eb;color:#fff}
+.login{max-width:440px;margin:70px auto}.notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px;border-radius:10px;font-size:13px}
+.stat{font-size:26px;font-weight:800;margin-top:7px}.userline{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.toast{position:fixed;right:20px;bottom:20px;background:#111827;color:#fff;padding:13px 17px;border-radius:10px;display:none}
+@media(max-width:800px){.hero,.side,.half{grid-column:1/-1}.balance{font-size:38px}.nav{padding:0 15px}}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="login card">
+  <div class="logo" style="color:#111827;margin-bottom:8px">Virtual<span style="color:#2563eb">Pay</span></div>
+  <h2>Zaloguj się</h2>
+  <p class="muted">Demo wirtualnego portfela — bez prawdziwych płatności.</p>
+  <div class="notice">Dane są zapisywane wyłącznie w tej przeglądarce.</div><br>
+  <input id="loginUser" placeholder="Nazwa użytkownika" autocomplete="username">
+  <br><br>
+  <input id="loginPass" type="password" placeholder="Hasło" autocomplete="current-password">
+  <br><br>
+  <button class="btn" style="width:100%" onclick="login()">Zaloguj</button>
+  <p class="muted" style="font-size:12px">Konto demo: <b>user</b> / <b>user123</b><br>Administrator: <b>admin</b> / <b>admin123</b></p>
+</div>
+
+<div id="app" class="hidden">
+<nav class="nav">
+  <div class="logo">Virtual<span>Pay</span></div>
+  <div class="row" style="max-width:330px">
+    <span id="currentUser"></span>
+    <button class="btn secondary" onclick="logout()">Wyloguj</button>
+  </div>
+</nav>
+
+<div class="container">
+  <div id="userView">
+    <div class="grid">
+      <section class="card hero">
+        <div class="label">WIRTUALNE SALDO</div>
+        <div class="balance" id="userBalance">0,00 zł</div>
+        <div style="opacity:.85">Środki demonstracyjne — nie są prawdziwymi pieniędzmi.</div>
+      </section>
+      <section class="card side">
+        <div class="label">LICZBA OPERACJI</div>
+        <div class="stat" id="userOps">0</div>
+        <hr style="border:0;border-top:1px solid #eee;margin:18px 0">
+        <div class="label">STATUS KONTA</div>
+        <div style="margin-top:8px"><span class="badge">AKTYWNE</span></div>
+      </section>
+      <section class="card full">
+        <h3>Historia salda</h3>
+        <table><thead><tr><th>DATA</th><th>OPIS</th><th>KWOTA</th></tr></thead>
+        <tbody id="userHistory"></tbody></table>
+      </section>
+    </div>
+  </div>
+
+  <div id="adminView" class="hidden">
+    <div class="tabs">
+      <button class="tab active" onclick="showAdminTab('dashboard',this)">Dashboard</button>
+      <button class="tab" onclick="showAdminTab('users',this)">Użytkownicy</button>
+      <button class="tab" onclick="showAdminTab('add',this)">Dodaj środki</button>
+      <button class="tab" onclick="showAdminTab('history',this)">Historia</button>
+    </div>
+
+    <div id="dashboard" class="adminTab">
+      <div class="grid">
+        <section class="card half"><div class="label">UŻYTKOWNICY</div><div class="stat" id="statUsers">0</div></section>
+        <section class="card half"><div class="label">ŁĄCZNE WIRTUALNE ŚRODKI</div><div class="stat" id="statMoney">0,00 zł</div></section>
+        <section class="card full">
+          <h3>Panel administratora</h3>
+          <p class="muted">Tutaj możesz zarządzać kontami i dodawać wyłącznie wirtualne środki wyświetlane w systemie.</p>
+          <div class="notice">Ten projekt nie obsługuje płatności, przelewów ani prawdziwych pieniędzy.</div>
+        </section>
+      </div>
+    </div>
+
+    <div id="users" class="adminTab hidden card">
+      <h3>Użytkownicy</h3>
+      <div id="usersList"></div>
+    </div>
+
+    <div id="add" class="adminTab hidden card">
+      <h3>Dodaj wirtualne środki</h3>
+      <p class="muted">Wybierz użytkownika i kwotę, która zostanie tylko wyświetlona jako saldo demonstracyjne.</p>
+      <select id="targetUser"></select><br><br>
+      <input id="addAmount" type="number" min="0.01" step="0.01" placeholder="Kwota, np. 250">
+      <br><br>
+      <input id="addDescription" placeholder="Opis operacji, np. Bonus">
+      <br><br>
+      <button class="btn success" onclick="addFunds()">Dodaj środki</button>
+    </div>
+
+    <div id="history" class="adminTab hidden card">
+      <h3>Historia wszystkich operacji</h3>
+      <table><thead><tr><th>DATA</th><th>UŻYTKOWNIK</th><th>OPIS</th><th>KWOTA</th></tr></thead>
+      <tbody id="adminHistory"></tbody></table>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const KEY="virtualpay_demo_v2";
+const defaultData={
+ users:[
+  {id:1,username:"user",password:"user123",role:"user",balance:0,history:[]},
+  {id:2,username:"jan",password:"jan123",role:"user",balance:1250,history:[
+   {date:new Date().toLocaleString("pl-PL"),description:"Saldo początkowe",amount:1250}
+  ]},
+  {id:99,username:"admin",password:"admin123",role:"admin",balance:0,history:[]}
+ ]
+};
+let data=JSON.parse(localStorage.getItem(KEY)||"null")||defaultData;
+let loggedUser=null;
+
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function money(n){return Number(n).toLocaleString("pl-PL",{minimumFractionDigits:2,maximumFractionDigits:2})+" zł"}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2500)}
+function login(){
+ const u=document.getElementById("loginUser").value.trim(), p=document.getElementById("loginPass").value;
+ const user=data.users.find(x=>x.username===u&&x.password===p);
+ if(!user){alert("Nieprawidłowy login lub hasło.");return}
+ loggedUser=user;document.getElementById("loginScreen").classList.add("hidden");document.getElementById("app").classList.remove("hidden");
+ document.getElementById("currentUser").textContent="👤 "+user.username;
+ document.getElementById("userView").classList.toggle("hidden",user.role==="admin");
+ document.getElementById("adminView").classList.toggle("hidden",user.role!=="admin");
+ if(user.role==="admin") renderAdmin(); else renderUser();
+}
+function logout(){loggedUser=null;document.getElementById("app").classList.add("hidden");document.getElementById("loginScreen").classList.remove("hidden")}
+function renderUser(){
+ const u=data.users.find(x=>x.id===loggedUser.id);
+ document.getElementById("userBalance").textContent=money(u.balance);
+ document.getElementById("userOps").textContent=u.history.length;
+ const tb=document.getElementById("userHistory");tb.innerHTML="";
+ [...u.history].reverse().forEach(h=>tb.innerHTML+=`<tr><td>${h.date}</td><td>${escapeHtml(h.description)}</td><td><b>+${money(h.amount)}</b></td></tr>`);
+}
+function renderAdmin(){
+ const users=data.users.filter(u=>u.role==="user");
+ document.getElementById("statUsers").textContent=users.length;
+ document.getElementById("statMoney").textContent=money(users.reduce((s,u)=>s+Number(u.balance),0));
+ const list=document.getElementById("usersList");list.innerHTML="";
+ users.forEach(u=>list.innerHTML+=`<div class="userline"><div><b>${escapeHtml(u.username)}</b><br><span class="muted">${u.history.length} operacji</span></div><b>${money(u.balance)}</b></div>`);
+ const sel=document.getElementById("targetUser");sel.innerHTML=users.map(u=>`<option value="${u.id}">${escapeHtml(u.username)} — ${money(u.balance)}</option>`).join("");
+ const tb=document.getElementById("adminHistory");tb.innerHTML="";
+ let all=[];users.forEach(u=>u.history.forEach(h=>all.push({...h,username:u.username})));
+ all.sort((a,b)=>new Date(b.date)-new Date(a.date));
+ all.forEach(h=>tb.innerHTML+=`<tr><td>${h.date}</td><td>${escapeHtml(h.username)}</td><td>${escapeHtml(h.description)}</td><td><b>+${money(h.amount)}</b></td></tr>`);
+}
+function addFunds(){
+ const id=Number(document.getElementById("targetUser").value), amount=Number(document.getElementById("addAmount").value);
+ const desc=document.getElementById("addDescription").value.trim()||"Dodanie wirtualnych środków";
+ if(!amount||amount<=0){alert("Podaj poprawną kwotę.");return}
+ const u=data.users.find(x=>x.id===id);u.balance+=amount;
+ u.history.push({date:new Date().toLocaleString("pl-PL"),description:desc,amount});
+ save();renderAdmin();document.getElementById("addAmount").value="";document.getElementById("addDescription").value="";
+ toast("Dodano "+money(amount)+" do konta "+u.username);
+}
+function showAdminTab(id,btn){
+ document.querySelectorAll(".adminTab").forEach(x=>x.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
+ if(id==="dashboard"||id==="users"||id==="history")renderAdmin();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+save();
+</script>
+</body>
+</html>
